@@ -86,7 +86,7 @@
     } catch (e) {
       if (!saveWarned) {
         saveWarned = true;
-        alert('This browser would not let 8bitgoal save your progress. Use EXPORT SAVE to keep a backup.');
+        alert('This browser would not let 8 Bit Quest save your progress. Use EXPORT SAVE to keep a backup.');
       }
     }
   }
@@ -353,6 +353,16 @@
 
   let arena = null;
   let busy = false; // true while a defeat animation plays
+  let gems = []; // animated gem canvases on screen, torn down on navigation
+  let newBit = null; // boss id whose courage bit was just earned (blinks once on the stage screen)
+
+  const courageBits = () => state.bosses.slice(0, FINAL).map(isDefeated);
+
+  function mountGem(container, opts) {
+    const gem = GEM.create(courageBits(), opts);
+    gems.push(gem);
+    container.appendChild(gem.el);
+  }
 
   const pips = (b, cls) =>
     `<span class="${cls}" role="img" aria-label="${hpLeft(b)} of ${TASKS} HP left">${b.tasks
@@ -392,13 +402,17 @@
     app.innerHTML = `
       <section class="select">
         <h1 class="sr">Stage select</h1>
-        <div class="status pixel-box">
-          <span>BOSSES DEFEATED</span>
-          <span class="trophies" aria-hidden="true">${state.bosses
-            .slice(0, FINAL)
-            .map((b) => `<i class="${isDefeated(b) ? 'on' : ''}"></i>`)
-            .join('')}</span>
-          <span class="count">${count}/${FINAL}</span>
+        <div class="status pixel-box ${count === FINAL ? 'is-whole' : ''}">
+          <span class="gem-slot" id="gem-slot"></span>
+          <span class="gem-info">
+            <span class="gem-title">GEM OF COURAGE</span>
+            <span class="gem-count"><span class="count">${count}/${FINAL}</span> COURAGE BITS</span>
+            <span class="gem-hint">${won
+              ? 'THE GEM SHINES. EVERY GOAL IS CONQUERED!'
+              : count === FINAL
+                ? 'THE GEM IS WHOLE! THE FINAL BOSS AWAITS.'
+                : 'DEFEAT A BOSS TO EARN ITS COURAGE BIT.'}</span>
+          </span>
         </div>
         ${won ? `
           <div class="victory pixel-box">
@@ -420,6 +434,10 @@
       const mode = isLocked(b) ? 'silhouette' : isDefeated(b) ? 'gray' : 'normal';
       el.appendChild(SPRITES.canvas(b.sprite, { scale: b.id === FINAL ? 6 : 5, mode }));
     });
+
+    const blink = newBit !== null && isDefeated(state.bosses[newBit]) ? newBit : null;
+    newBit = null;
+    mountGem(document.getElementById('gem-slot'), { scale: 3, newBit: blink, shine: true });
   }
 
   function renderBoss(i) {
@@ -590,6 +608,7 @@
 
     if (checked && isDefeated(b)) {
       b.defeatedAt = nowIso();
+      if (b.id !== FINAL) newBit = b.id;
       busy = true;
       Sound.play('defeat');
       arena.defeat(() => {
@@ -603,6 +622,7 @@
     } else {
       if (wasDead) {
         b.defeatedAt = null;
+        if (newBit === b.id) newBit = null;
         arena.set(b.sprite, 'alive');
         document.getElementById('banner').hidden = true;
       }
@@ -624,17 +644,22 @@
       setTimeout(() => Sound.play('victory'), 300);
     } else if (count === FINAL && !isDefeated(state.bosses[FINAL])) {
       title = 'BOSS DEFEATED!';
-      lines = ['ALL 8 BOSSES HAVE FALLEN...', 'THE FINAL BOSS AWAKENS!'];
+      lines = ['THE GEM OF COURAGE IS WHOLE!', 'THE FINAL BOSS AWAKENS...'];
       action = `<a class="btn danger" href="#/boss/${FINAL}">FACE THE FINAL BOSS</a>`;
       setTimeout(() => Sound.play('awaken'), 500);
     } else {
       title = 'BOSS DEFEATED!';
       const left = FINAL - count;
-      lines = left > 0 ? [`${left} BOSS${left === 1 ? '' : 'ES'} REMAIN${left === 1 ? 'S' : ''}.`] : ['ALL STAGE BOSSES DEFEATED.'];
+      lines = ['+1 COURAGE BIT!', left > 0 ? `${left} MORE TO COMPLETE THE GEM.` : 'THE GEM OF COURAGE IS WHOLE!'];
       action = `<a class="btn" href="#/">CONTINUE</a>`;
     }
-    banner.innerHTML = `<h2>${title}</h2>${lines.map((l) => `<p>${l}</p>`).join('')}${action}
+    banner.innerHTML = `<span class="banner-gem"></span><h2>${title}</h2>${lines.map((l) => `<p>${l}</p>`).join('')}${action}
       <button class="btn small ghost" type="button" data-action="close-banner">STAY HERE</button>`;
+    mountGem(banner.querySelector('.banner-gem'), {
+      scale: 2,
+      newBit: b.id === FINAL ? null : b.id,
+      shine: true,
+    });
     banner.hidden = false;
     banner.querySelector('a').focus();
   }
@@ -646,7 +671,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `8bitgoal-save-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `8bitquest-save-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -666,7 +691,7 @@
       syncSoundBtn();
       route();
     } catch (e) {
-      alert('That file is not a valid 8bitgoal save.');
+      alert('That file is not a valid 8 Bit Quest save.');
     }
   });
 
@@ -725,6 +750,8 @@
       arena.destroy();
       arena = null;
     }
+    gems.forEach((g) => g.destroy());
+    gems = [];
     busy = false;
     const m = location.hash.match(/^#\/boss\/(\d+)$/);
     if (m && +m[1] <= FINAL) renderBoss(+m[1]);

@@ -1,5 +1,5 @@
 /*
- * 8bitgoal sprite sheet.
+ * 8 Bit Quest sprite sheet.
  *
  * Every boss is hand-drawn pixel art in an NES-style palette.
  * Rows are strings: each character is a palette key, "." is transparent.

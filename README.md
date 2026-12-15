@@ -1,11 +1,15 @@
-# 8bitgoal
+# 8 Bit Quest
 
 A goal tracker web app styled like an NES game. Your goals become a quest
 against **8 stage bosses** and a **final boss**:
 
 - Every boss has **4 HP**, one for each accomplishment you set.
 - Checking off an accomplishment lands a hit. The fourth hit defeats the boss.
-- The final boss stays locked until all 8 stage bosses are defeated.
+- Each defeated stage boss earns a **courage bit**, which fills one of the 8
+  triangular facets of the **Gem of Courage** shown at the top of the stage
+  screen.
+- The final boss stays locked until the gem is whole (all 8 stage bosses
+  defeated).
 - You can rename any boss, give it a "quest" (the goal area it stands for, like
   *Get fit*) and pick its pixel-art sprite.
 
@@ -30,6 +34,7 @@ python3 -m http.server 8000
 | `index.html` | Page shell |
 | `css/style.css` | NES-style UI |
 | `js/sprites.js` | Pixel-art boss sprites (palette + row strings) and canvas renderer |
+| `js/gem.js` | The Gem of Courage: an 8-facet pixel-art diamond, one facet per stage boss |
 | `js/app.js` | State, saving, the stage-select and boss screens, battle animations, chiptune sound effects |
 
 ### Adding or editing a sprite
